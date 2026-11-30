@@ -105,6 +105,7 @@ test("chatgpt: a fabrica atualiza no modo ChatGPT, sem o comando do Windows", ()
   const fabrica = fs.readFileSync(path.join(edicoes, ".agents/skills/fabrica/SKILL.md"), "utf8");
   assert.ok(fabrica.includes(COMANDO_MAC));
   assert.ok(!fabrica.includes("instalar.ps1"));
+  assert.ok(!fabrica.includes("ainda não roda no ChatGPT"));
   assert.match(fabrica, /## Problemas/);
 });
 

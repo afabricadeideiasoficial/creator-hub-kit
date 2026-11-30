@@ -90,7 +90,7 @@ Os estilos e os motores ficam no servidor e chegam sozinhos. As instruções do 
 ${COMANDO_MAC}
 \`\`\`
 
-Depois, peça para a pessoa abrir uma conversa nova na pasta Edicoes. No Windows, o kit ainda não roda no ChatGPT: por enquanto, quem tem Windows usa o outro app, como na aula de instalação.
+Depois, peça para a pessoa abrir uma conversa nova na pasta Edicoes.
 `],
     // mascote-3d: gerar a voz pelo navegador
     [/só se o Claude in Chrome estiver ligado e logado na conta dela/g, "só se você conseguir usar o navegador em que ela está logada no ElevenLabs"],
@@ -116,7 +116,6 @@ function noWindows(texto, { raiz, casa, bash }) {
     [new RegExp(`(^ *|\`)bash "${script}`, "gm"), (m, antes) => `${antes}& "${bash}" "`],
     [/```bash\n(?= *& ")/g, () => "```powershell\n"],
     [new RegExp("```bash\\n" + literal(COMANDO_MAC), "g"), () => "```powershell\n" + COMANDO_WINDOWS],
-    [/ No Windows, o kit ainda não roda no ChatGPT: por enquanto, quem tem Windows usa o outro app, como na aula de instalação\./g, () => ""],
     [/`cat`, `sed -n`, `ls` e `rg`/g, () => "`Get-Content -Encoding UTF8`, `dir` e `rg`"],
     [/com `sed -n`, em partes/g, () => "com `Get-Content -Encoding UTF8`, em partes"],
     [/~\/(?=Edicoes|\.creator-hub|\.cache|Downloads|Desktop)/g, () => `${casa}/`],
