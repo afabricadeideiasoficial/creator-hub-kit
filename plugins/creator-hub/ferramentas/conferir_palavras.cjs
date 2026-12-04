@@ -152,7 +152,8 @@ function intervalo(g, b) {
 function valeAvisar(g, a, b, cortes) {
   if (!cortes) return true;
   const [ini, fim] = intervalo(g, b);
-  if (cortes.some((c) => ini - PERTO_DE_CORTE <= c && c <= fim + PERTO_DE_CORTE)) return true;
+  // O começo do vídeo também é uma emenda: o primeiro take pode trazer o fim da palavra de antes.
+  if ([0, ...cortes].some((c) => ini - PERTO_DE_CORTE <= c && c <= fim + PERTO_DE_CORTE)) return true;
   if (g.a.length && g.b.length) return Math.max(g.a.length, g.b.length) >= TRECHO_LONGE_DO_CORTE;
   const lado = g.a.length ? g.a.map((i) => a[i].n) : g.b.map((j) => b[j].n);
   return lado.length >= 2 || lado[0].length >= PALAVRA_LONGA;

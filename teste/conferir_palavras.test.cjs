@@ -81,6 +81,13 @@ test("palavra curta a mais, longe de um corte, não é alarme", () => {
   assert.deepEqual(conferir(falas("A porta abre cedo"), corte("A porta que abre cedo"), LONGE).avisos, []);
 });
 
+test("palavra a mais logo no começo do vídeo: avisa, porque o começo também é emenda", () => {
+  // Palestra de 08/12: o primeiro take pegou o fim de "trabalhou", e a transcrição ouviu "Valeu".
+  const { avisos } = conferir(falas("Vamos falar de vendas"), corte("Valeu vamos falar de vendas"), LONGE);
+  assert.equal(avisos.length, 1);
+  assert.match(avisos[0], /sobrou "Valeu"/);
+});
+
 test("trecho inteiro faltando: avisa mesmo longe de um corte", () => {
   const { avisos } = conferir(falas("A porta abre muito cedo no verão"), corte("A porta abre"), LONGE);
   assert.equal(avisos.length, 1);
