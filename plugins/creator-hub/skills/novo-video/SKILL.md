@@ -9,7 +9,7 @@ Quem usa isto nem sempre é técnico. Fale em português simples e mostre as esc
 
 Se a pasta do vídeo já tem `project.md`, leia o "Estado atual" e continue de onde parou. Não refaça a ficha.
 
-Se a pessoa quer vários vídeos de uma gravação longa, como um bate-papo, um podcast ou uma aula, use a skill `cortes`. Se o bruto tem mais de 10 minutos e a pessoa não disse o que quer, pergunte se é um vídeo só ou vários cortes.
+Se a pessoa quer vários vídeos de uma gravação longa, como um bate-papo, um podcast ou uma aula, use a skill `cortes`. Se ela quer um vídeo longo e deitado para o YouTube, use o estilo YouTube e siga "YouTube (vídeo deitado)". Se o bruto tem mais de 10 minutos e a pessoa não disse o que quer, pergunte se é um vídeo longo para o YouTube ou vários cortes.
 
 Para mostrar um arquivo à pessoa, rode `abrir.sh`, que abre o arquivo sozinho, e cite o caminho completo que ele mostrar. Nunca escreva link para o arquivo, como `[mapa](../mapa.html)`: o app procura o link a partir da pasta da sessão, e ele quebra.
 
@@ -35,7 +35,7 @@ Chame `listar_estilos`. Procure também, com a busca de arquivos, os estilos pr�
 | Música (na edição completa) | Sem música · Vou escolher um arquivo. A música é da pessoa: peça o caminho do arquivo |
 | Cor (na edição completa) | Vídeo normal (celular ou câmera sem LOG), recomendado · Gravei em LOG: Sony S-Log3 · Panasonic V-Log · iPhone Apple Log |
 
-Estilo marcado "com receita" só serve para edição completa: logo depois da ficha, chame `ler_receita` com o id dele. Se a resposta disser que o estilo ainda não liberou, mostre a data e ofereça outro estilo. Guarde a receita: ela vale até o fim do vídeo.
+Estilo marcado "com receita" só serve para edição completa: logo depois da ficha, chame `ler_receita` com o id dele. O estilo YouTube não tem receita: segue a seção "YouTube (vídeo deitado)" do começo ao fim, e não "Edição completa". Se a resposta disser que o estilo ainda não liberou, mostre a data e ofereça outro estilo. Guarde a receita: ela vale até o fim do vídeo.
 
 O estilo próprio também é um estilo com receita: chame `ler_receita` com `estilo: "estilo-proprio"` e leia o `estilo.md` dele inteiro. Nos scripts, o `<id-do-estilo>` dele é `estilo-proprio`, e a `<pasta-do-estilo>` é o caminho completo de `~/Edicoes/Estilos/<id>`. Se a pessoa colou "/novo-video estilo: <id>" e o id não está na lista da ferramenta, procure-o na pasta `Estilos`.
 
@@ -129,6 +129,72 @@ Confira a margem e corrija o que sair dela:
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/medir_margens.sh" "<pasta-do-video>/2-legendas"
 ```
+
+## YouTube (vídeo deitado)
+
+Para o estilo `youtube`: vídeo longo e deitado, com cartelas e capítulos, sem legenda palavra por palavra. Antes de começar, leia inteiro o `youtube.md` desta skill (na mesma pasta deste arquivo): ele diz como escolher os trechos e as cartelas. Aqui estão os comandos. Na ficha, recomende "Sem música": num vídeo longo, música por baixo cansa.
+
+**Comandos demorados.** Num vídeo longo, o preparo, o corte e o render levam vários minutos. Rode esses scripts em segundo plano (`run_in_background`) e espere o aviso de que terminaram: em primeiro plano, o comando para depois de 10 minutos. Avise a pessoa do tempo antes de cada um. Não fique conferindo a saída enquanto roda.
+
+**Preparar o bruto** (em segundo plano). A transcrição de uma gravação de 40 minutos leva alguns minutos num Mac com chip M; num computador sem placa de vídeo, bem mais.
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/preparar_corte.sh" "<bruto>" "<pasta-do-video>" "<pasta-do-cliente>" youtube
+```
+
+Se a pessoa gravou em LOG, corrija a cor como em "Edição completa".
+
+**Escolher os trechos.** Chame `analisar_falas` e rode o comando na pasta `1-corte`. Leia o `falas.txt` em partes e escreva o `takes.json` como o `youtube.md` manda: um take por bloco de fala boa, sem os erros.
+
+**Cortar** (em segundo plano). Chame `decidir_cortes` e rode o comando na pasta `1-corte`. Leia os avisos e ajuste o `takes.json` se precisar. Depois:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/cortar.sh" "<pasta-do-video>"
+```
+
+**Conferir o corte** (em segundo plano). Sem música, omita o último argumento:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/preparar_depois_do_corte.sh" "<pasta-do-video>" "<pasta-do-cliente>" youtube "<arquivo-da-musica>"
+```
+
+Leia a conferência das palavras e corrija como em "Edição completa". Depois:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/youtube/preparar.sh" "<pasta-do-video>"
+```
+
+Se ele avisar que o vídeo está em pé, diga à pessoa que no YouTube ele sai com faixas pretas e ofereça um estilo de Reels.
+
+**Cartelas.** Veja de que lado está o rosto numa folha do `quadros.sh`. Escreva o `2-legendas/cartelas.json` seguindo o `youtube.md`, a partir do `palavras.txt`, e rode:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/youtube/cartelas.sh" "<pasta-do-video>"
+```
+
+Corrija o que ele listar e rode de novo. Olhe a `2-legendas/cartelas/folha.jpg`. Escreva o `2-legendas/youtube.txt` como o `youtube.md` manda.
+
+**Prévia.**
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/previa.sh" "<pasta-do-video>/2-legendas"
+```
+
+Abra no painel do navegador o endereço da última linha. Diga em 3 ou 4 linhas o que entrou no vídeo (quanto ele durava e quanto dura agora, quantas cartelas e capítulos) e que basta apertar o play, ignorando os outros botões da tela. Cada ajuste entra no `cartelas.json` ou no `takes.json`, nunca na tela da prévia: rode o `cartelas.sh` de novo e a página recarrega sozinha. Mudança nos trechos volta a "Cortar".
+
+**Render** (em segundo plano). Só com a aprovação:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/youtube/renderizar.sh" "<pasta-do-video>" "<pasta-do-cliente>/<Mês>/Prontos/<nome>.mp4"
+```
+
+Confira as linhas de duração, volume e último quadro no fim da saída. Abra o vídeo e o texto do YouTube para a pessoa:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/abrir.sh" "<pasta-do-cliente>/<Mês>/Prontos/<nome>.mp4"
+```
+
+Atualize o `project.md` e diga o caminho completo do vídeo, dos capítulos e do texto do YouTube. O bruto nunca é alterado.
 
 ## 4. Só legenda
 
