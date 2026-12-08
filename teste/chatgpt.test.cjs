@@ -9,7 +9,7 @@ const { test } = require("node:test");
 
 const RAIZ = path.join(__dirname, "..");
 const PLUGIN = path.join(RAIZ, "plugins/creator-hub");
-const { preparar, paraChatGPT, MARCA, COMANDO_MAC } = require(path.join(PLUGIN, "ferramentas/chatgpt/preparar.cjs"));
+const { preparar, paraChatGPT, MARCA, COMANDO_MAC, AINDA_SO_NO_CLAUDE } = require(path.join(PLUGIN, "ferramentas/chatgpt/preparar.cjs"));
 
 // O que só existe no Claude. Se aparecer numa skill gerada, falta uma troca em preparar.cjs.
 const SO_NO_CLAUDE = [
@@ -36,6 +36,9 @@ function casaDeMentira() {
   return { casa, edicoes };
 }
 
+// As skills do kit que vão para o ChatGPT: todas, menos as que ainda só existem no Claude.
+const skillsDoChatGPT = () => fs.readdirSync(path.join(PLUGIN, "skills")).filter((nome) => !AINDA_SO_NO_CLAUDE.includes(nome)).sort();
+
 function arquivosMd(pasta) {
   return fs.readdirSync(pasta, { withFileTypes: true, recursive: true })
     .filter((d) => d.isFile() && d.name.endsWith(".md"))
@@ -45,10 +48,23 @@ function arquivosMd(pasta) {
 test("chatgpt: as 7 skills do kit vão para .agents/skills", () => {
   const { edicoes } = casaDeMentira();
   const { skills } = preparar(PLUGIN, edicoes);
-  const doKit = fs.readdirSync(path.join(PLUGIN, "skills")).sort();
+  const doKit = skillsDoChatGPT();
+  assert.equal(doKit.length, 7);
   assert.deepEqual(skills, doKit);
   for (const nome of doKit) assert.ok(fs.existsSync(path.join(edicoes, ".agents/skills", nome, "SKILL.md")), nome);
   assert.ok(fs.existsSync(path.join(edicoes, ".agents/skills/mascote-3d/references/voz.md")));
+});
+
+test("chatgpt: o Estúdio de Reels ainda não vai, nem a skill nem a linha do menu", () => {
+  const { edicoes } = casaDeMentira();
+  const { skills } = preparar(PLUGIN, edicoes);
+  assert.deepEqual(AINDA_SO_NO_CLAUDE, ["estudio"]);
+  assert.ok(!skills.includes("estudio"));
+  assert.ok(!fs.existsSync(path.join(edicoes, ".agents/skills/estudio")));
+  assert.match(fs.readFileSync(path.join(PLUGIN, "skills/fabrica/SKILL.md"), "utf8"), /^\| `\/estudio` /m, "no Claude, o menu tem a linha");
+  for (const arq of arquivosMd(path.join(edicoes, ".agents/skills"))) {
+    assert.doesNotMatch(fs.readFileSync(arq, "utf8"), /\/estudio\b|\$estudio\b|Estúdio de Reels/, path.relative(edicoes, arq));
+  }
 });
 
 test("chatgpt: nada que só existe no Claude sobra nas skills geradas", () => {
@@ -81,7 +97,7 @@ test("chatgpt: todo script citado nas skills existe no plugin, pelo caminho real
 test("chatgpt: cada skill abre com o aviso do ChatGPT, depois do cabeçalho", () => {
   const { edicoes } = casaDeMentira();
   preparar(PLUGIN, edicoes);
-  for (const nome of fs.readdirSync(path.join(PLUGIN, "skills"))) {
+  for (const nome of skillsDoChatGPT()) {
     const texto = fs.readFileSync(path.join(edicoes, ".agents/skills", nome, "SKILL.md"), "utf8");
     assert.match(texto, /^---\nname: /, nome);
     const fimCabecalho = texto.indexOf("\n---\n", 4);
@@ -184,7 +200,7 @@ test("chatgpt: skills e AGENTS.md mandam rodar os scripts do kit fora do sandbox
   const { edicoes } = casaDeMentira();
   preparar(PLUGIN, edicoes);
   assert.match(fs.readFileSync(path.join(edicoes, "AGENTS.md"), "utf8"), /require_escalated/);
-  for (const nome of fs.readdirSync(path.join(PLUGIN, "skills"))) {
+  for (const nome of skillsDoChatGPT()) {
     assert.match(fs.readFileSync(path.join(edicoes, ".agents/skills", nome, "SKILL.md"), "utf8"), /require_escalated/, nome);
   }
 });
@@ -247,7 +263,7 @@ test("chatgpt: todo guia que um script mostra tem versão para o ChatGPT", () =>
 test("chatgpt: as skills dizem onde fica a pasta de ferramentas, que os guias do servidor citam", () => {
   const { edicoes } = casaDeMentira();
   preparar(PLUGIN, edicoes);
-  for (const nome of fs.readdirSync(path.join(PLUGIN, "skills"))) {
+  for (const nome of skillsDoChatGPT()) {
     const texto = fs.readFileSync(path.join(edicoes, ".agents/skills", nome, "SKILL.md"), "utf8");
     assert.ok(texto.includes(`\`<ferramentas>\`, é \`${path.resolve(PLUGIN)}/ferramentas\``), nome);
   }

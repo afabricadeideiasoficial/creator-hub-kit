@@ -22,6 +22,7 @@ Se uma ferramenta do kit disser que o Creator Hub não está ativo, mostre a men
 - Se não houver nenhum, explique onde colocar: `~/Edicoes/<Cliente>/<Mês>/Brutos/`, com o mês em português e maiúscula.
 - Se o cliente ainda não tem pasta em `~/Edicoes`, ou se a pasta não tem `marca.json`, use a skill `cliente-novo` antes de continuar.
 - A pasta `~/Edicoes/Estilos` guarda os estilos próprios da pessoa: não é cliente.
+- A pasta `~/Edicoes/Estudio` guarda os pedidos da página do Estúdio: não é cliente.
 
 ## 2. A ficha
 

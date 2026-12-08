@@ -13,6 +13,7 @@ Fale em português simples.
 |---|---|
 | `/novo-video` ou "edita esse vídeo" | ficha, corte, legendas na marca, mapa de edição, prévia e render com a sua aprovação |
 | "legenda esse vídeo" | o mesmo caminho, sem o corte, para vídeo já editado |
+| `/estudio` ou "abre o estúdio" | abre a página do Estúdio de Reels: você escolhe um modelo de vídeo, cola o roteiro, recebe o plano de gravação e solta os vídeos para sair editado na sua marca |
 | `/cortes` ou "extrai os cortes dessa gravação" | transforma uma gravação longa em vários vídeos curtos: acha os melhores momentos, você aprova e ele edita |
 | `/plano-continuo` ou "faz um vídeo animado" | vídeo animado sobre uma narração sua, sem filmagem |
 | `/mascote-3d` ou "cria meu mascote com essa selfie" | vídeo 3D de história "e se?" com o mascote do seu canal, criado por escolhas ou pela sua selfie (vendido à parte) |
