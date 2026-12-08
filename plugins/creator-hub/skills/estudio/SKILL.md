@@ -7,7 +7,23 @@ description: Abre o Estúdio de Reels, a página no computador da pessoa onde el
 
 Fale em português simples. A pessoa mexe na página; você faz o trabalho que a página pede e devolve o resultado para a página. Ela não escreve comando nenhum e nunca abre o Terminal.
 
-Rode os comandos que as ferramentas devolvem exatamente como vieram, sem acrescentar nada a eles. Cada comando de ferramenta vale 10 minutos e uma vez só: se o `curl` responder que o pedido não existe ou venceu, chame a mesma ferramenta de novo. Para conferir, use só os scripts do kit, e não comandos próprios como `ls`, `ffmpeg` ou `node`: cada um abre uma janela de permissão para a pessoa. Para ver o que há numa pasta, use a sua ferramenta de busca de arquivos. Para ler um arquivo ou olhar uma imagem, use a sua ferramenta de leitura de arquivos. Se faltar uma informação, diga isso à pessoa em vez de improvisar.
+Rode os comandos que as ferramentas devolvem exatamente como vieram, sem acrescentar nada a eles. Cada comando de ferramenta vale 10 minutos e uma vez só: se o `curl` responder que o pedido não existe ou venceu, chame a mesma ferramenta de novo. Se faltar uma informação, diga isso à pessoa em vez de improvisar.
+
+## Sem janela de permissão
+
+Comando que não está escrito nesta skill pode abrir uma janela de permissão na tela da pessoa, e ela não sabe o que responder. Trabalhe assim, do começo ao fim:
+
+| Para | Use |
+|---|---|
+| ler um arquivo (o `pedido.json`, a ficha, um `LEIA.md`, o exemplo, o `palavras.json`) ou olhar uma imagem | a sua ferramenta de leitura de arquivos |
+| ver o que há numa pasta ou achar um arquivo | a sua ferramenta de busca de arquivos; se você não tem uma, `ls` ou `find`, sozinho, só para olhar |
+| achar um texto dentro de arquivos | a sua ferramenta de busca de texto; se você não tem uma, `grep`, sozinho |
+| criar um arquivo (`status.json`, `plano.json`, `video.cjs`, `project.md`, a cópia do `marca.json`) | a sua ferramenta de escrita de arquivos; a pasta nasce junto |
+| mudar um trecho de um arquivo | a sua ferramenta de edição de arquivos |
+| todo o resto | os comandos desta skill |
+
+- Nunca `python`, `node`, `sed`, `cp`, `ffmpeg` nem `curl` por conta própria: são eles que abrem a janela. Ler é com a ferramenta de leitura (não com `cat`); escrever e mudar arquivo é com as de escrita e de edição.
+- Cada comando desta skill vai **sozinho e como está escrito**, com os caminhos por extenso: sem variável na frente (`D=…;`), sem juntar dois comandos com `;` ou `&&` e sem `| tail` ou `| grep` (o corte esconde os avisos do fim).
 
 Se uma ferramenta do kit disser que o Creator Hub não está ativo ou que o Estúdio de Reels não está liberado, mostre a mensagem e pare. Se o Claude pedir login no conector, diga para a pessoa digitar `/mcp` e escolher `fabrica`.
 
@@ -79,7 +95,7 @@ Se a pessoa escrever "monta o plano do Estúdio" ou "segue o pedido do Estúdio"
 `~/Edicoes/Estudio/pedidos/<id>/`: `pedido.json` (`modelo`, `modo` `gravar` ou `editar`, `gravacao` `modelo` ou `livre`, `roteiro`, `instrucao`, `marca`, `musica`, `efeitos`), `takes/` (o papel na frente do nome: `A__arquivo.mp4`, `cena-3__arquivo.mp4`, `video__bruto.mp4`; `livre__arquivo.mp4` quando a pessoa gravou de outro jeito), `plano.json` (você escreve) e `status.json` (você escreve; é o que a página mostra):
 
 ```json
-{ "etapa": "plano" | "edicao", "situacao": "fazendo" | "pronto" | "parado", "titulo": "…", "texto": "uma ou duas frases", "previa": "http://… (opcional)" }
+{ "etapa": "plano" | "edicao", "situacao": "fazendo" | "pronto" | "parado", "titulo": "…", "texto": "curto: o que a pessoa precisa saber agora", "previa": "http://… (opcional)" }
 ```
 
 Atualize o `texto` a cada etapa demorada. Use `parado` quando depende da pessoa. A ficha de cada modelo está em `<estudio>/modelos.json`.
@@ -131,7 +147,7 @@ No "Já gravei" (`modo: "editar"`) não há plano: a fala é a transcrição do 
    - desenho que toma a tela inteira (a espiral do Três ângulos) com a pessoa de frente: ponha o meio do desenho fora do rosto (mãos, peito) e avise. Com um ângulo só não há como livrar o rosto por inteiro;
    - o que é a cara do modelo (legenda, peças desenhadas, sons, ritmo) fica.
 3. **O que não tem adaptação, pare** (`situacao: "parado"`) dizendo o que falta e, se houver, qual modelo serve ao que ela gravou: vídeo deitado, sem voz, fundo que não deixa recortar a pessoa nos modelos com texto atrás dela, fala com erro. Nunca entregue outro estilo sem a pessoa pedir.
-4. **Avise antes e depois.** Ao começar, ponha no `texto` do `status.json` o que vai ficar diferente do exemplo, em uma ou duas frases. Se sobrou dúvida que só a pessoa responde (a tela preta era de propósito?), a prévia sai mesmo assim (`pronto`) e o `texto` faz a pergunta. Com a prévia, repita o que mudou e diga o que ela precisaria gravar para ficar igual ao exemplo.
+4. **Avise antes e depois.** Ao começar, ponha no `texto` do `status.json` o que vai ficar diferente do exemplo, em uma ou duas frases. Se sobrou dúvida que só a pessoa responde (a tela preta era de propósito?), a prévia sai mesmo assim (`pronto`) e o `texto` faz a pergunta. Com a prévia, repita o que mudou e diga o que ela precisaria gravar para ficar igual ao exemplo. Peça só o que a ficha do modelo pede (`takes`, `cenas`, `materiais`): se a ficha não tem cenas, não fale em cenas.
 
 A fala de um vídeo (o texto e o arquivo com os tempos, em `<pasta>/transcripts`):
 
@@ -153,7 +169,13 @@ bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/estudio/estudio.sh" sem-imagem "<arquivo
 
 ### O caminho da edição
 
-**1. Pasta do vídeo:** `~/Edicoes/<marca do pedido>/<Mês>/<nome>/`, com `project.md` como no `/novo-video`.
+**1. Pasta do vídeo:** `~/Edicoes/<marca do pedido>/<Mês>/<nome>/`. `<Mês>` é o mês de hoje por extenso, com maiúscula (`Dezembro`). `<nome>` é o assunto do vídeo em duas ou três palavras, minúsculas, sem acento e com hífen (`duas-paredes`); se a pasta já existe, ponha `-2` no fim. Escreva nela o `project.md`, que começa assim e é atualizado a cada etapa (é por ele que outra conversa continua o trabalho):
+
+```
+# <nome> (<Marca>)
+## Estado atual
+Pedido do Estúdio <id>, modelo <nome do modelo>. Feito: … Falta: …
+```
 
 **2. Corte.** No "Já gravei" (um vídeo só, já cortado ou take limpo), este comando faz o `1-corte/` (voz tratada, palavras, cortes e a folha `cortes.jpg` para conferir):
 
@@ -179,13 +201,19 @@ bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/estudio/estudio.sh" rodar base/conferir_
 bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/estudio/estudio.sh" rodar base/audio/repeticao_escondida.py "<pasta-do-video>/1-corte/edited.mp4"
 ```
 
-**3. A marca:** se `~/Edicoes/<marca>/marca.json` tem `corMarcacao`, `gradienteDestaque` ou `cores`, escreva uma cópia dele em `<pasta-do-video>/2-legendas/marca.json`. O motor põe o vídeo nas cores da marca. Sem isso, o vídeo sai nas cores do modelo.
+**3. A marca:** se `~/Edicoes/<marca>/marca.json` tem `corMarcacao`, `gradienteDestaque` ou `cores`, leia o arquivo e escreva o mesmo conteúdo em `<pasta-do-video>/2-legendas/marca.json`, com a ferramenta de escrita (sem `cp`). O motor põe o vídeo nas cores da marca. Sem isso, o vídeo sai nas cores do modelo.
 
 **4. Os dados e o motor:** siga o `LEIA.md` do modelo (`<estudio>/modelos/<id>/LEIA.md`) e o exemplo dele (`exemplo/video.cjs`). Escreva `2-legendas/video.cjs` e gere:
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/estudio/estudio.sh" rodar modelos/<id>/gerar.cjs "<pasta-do-video>/2-legendas"
 ```
+
+O motor responde `ERRO:` (não gerou: acerte os dados e rode de novo) ou gera a página e lista os `AVISO:`. Leia todos os avisos: cada um é corrigido nos dados ou explicado no `texto` do `status.json`. Com `--tabela` no fim do comando, ele lista cada peça com a hora em que entra e sai.
+
+**Palavra dita mais de uma vez.** `w("palavra")` é sempre a **primeira** vez que ela é dita, sem olhar maiúscula nem acento. Antes de prender uma peça numa palavra, procure a palavra no `1-corte/palavras.json` com a ferramenta de busca de texto: se ela aparece mais de uma vez, use `w("palavra", 2)` ou `apos("palavra", t)`. É o engano mais comum: a caixa entra vinte segundos antes do assunto.
+
+**Sons.** Em cada som escreva `tipo`, `em` e `vol`, como no exemplo. Sem o `n`, o motor escolhe um arquivo que ainda não tocou. Só se ele avisar de "ataque longo em cima da fala", leia `~/.creator-hub/efeitos/kit.json` e ponha nesse som o `n` de um arquivo da mesma família com `ataque` menor que 0,2.
 
 **Efeitos e música do pedido.** Os efeitos sonoros entram como o `LEIA.md` do modelo diz (`efeitos: false` no pedido: sem a lista `sons`). A música não vem com o Estúdio: é um arquivo que a pessoa manda. Só entra com `musica: true` no pedido, num modelo cujo `LEIA.md` tem o campo `musica`, e com o arquivo em mãos. Monte a faixa do tamanho do vídeo depois de gerar a primeira vez (é o motor que cria a pasta `assets`), ponha o campo `musica` nos dados e gere de novo:
 
@@ -201,7 +229,7 @@ Sem o arquivo, ou num modelo sem esse campo, o vídeo sai sem música e o `texto
 bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/estudio/estudio.sh" conferir "<pasta-do-video>/2-legendas"
 ```
 
-Olhe os quadros (as fotos ficam em `2-legendas/snapshots`):
+Olhe os quadros (as fotos ficam em `2-legendas/snapshots`). Peça uma foto perto do fim de **cada peça desenhada** (uns 0,3 s antes de ela sair, quando tudo o que ela mostra já entrou; os tempos estão na `--tabela` do motor), além do começo e do fim do vídeo, e confira em cada uma: o que está escrito na tela é o que a pessoa fala naquele instante? Alguma coisa cobre o rosto? Texto fora da hora, ou caixa que entra e some antes de dar para ler, é defeito: volte aos dados.
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/ferramentas/plano/fotos.sh" "<pasta-do-video>/2-legendas" "<tempos separados por vírgula>"
