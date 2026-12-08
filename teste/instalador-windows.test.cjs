@@ -70,3 +70,54 @@ test("instalador do Windows: sem KIT_RAMO, tudo vem do main", () => {
   assert.match(ps1, /\$KIT_RAW = '[^']+\/main'\n/);
   assert.match(ps1, /\$KIT_ZIP = '[^']+\/main'\n  if \(\$env:KIT_RAMO -match '\^\[A-Za-z0-9\._-\]\+\$'\) \{/);
 });
+
+const blocoGit = ps1.slice(ps1.indexOf("function TemGitBash"), ps1.indexOf("# Pasta Edicoes"));
+
+test("instalador do Windows: confere o Git Bash antes de baixar o resto, e a falta dele aparece no resumo", () => {
+  assert.ok(ps1.indexOf("    ConferirGit\n") > 0, "a conferência é chamada no fluxo principal");
+  assert.ok(ps1.indexOf("    ConferirGit\n") < ps1.indexOf(`[void](Passo "Node $NODE_VERSAO"`), "vem antes do primeiro download");
+  assert.ok(ps1.indexOf("    ConferirGit\n") > ps1.indexOf("Titulo 'Programas'"));
+  assert.match(blocoGit, /AnotarFalha 'Git: /);
+});
+
+test("instalador do Windows: procura o Git Bash como o Claude, e o bash do WSL não conta", () => {
+  assert.match(blocoGit, /\$env:CLAUDE_CODE_GIT_BASH_PATH/);
+  assert.match(blocoGit, /\$env:ProgramFiles, \$\{env:ProgramFiles\(x86\)\}/);
+  assert.match(blocoGit, /Get-Command 'git\.exe'/);
+  assert.match(blocoGit, /'bin\\bash\.exe'/);
+  assert.doesNotMatch(blocoGit, /Get-Command '?bash/);
+  assert.doesNotMatch(blocoGit, /System32/i);
+});
+
+test("instalador do Windows: sem Git, só avisa em português simples, sem instalar nada sozinho e sem caminho de pasta", () => {
+  const codigo = blocoGit.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+  assert.doesNotMatch(codigo, /winget|Invoke-WebRequest|Baixar|Start-Process|Roda /);
+  const aviso = blocoGit.match(/AnotarFalha '([^']+)'/)[1];
+  assert.match(aviso, /https:\/\/git-scm\.com\/downloads\/win/);
+  assert.match(aviso, /feche o app do Claude, abra de novo/);
+  assert.doesNotMatch(aviso, /[A-Za-z]:\\|bash|PowerShell|PATH/);
+});
+
+test("instalador do Windows: sem Git, o resumo não manda só rodar de novo, e o modo ChatGPT fica com a conferência dele", () => {
+  assert.match(blocoGit, /function ConferirGit \{\n    if \(\$CHATGPT\) \{ return \}/);
+  assert.match(blocoGit, /\$E\.semGit = \$true\n    Linha 'Git: falta'/);
+  const resumo = ps1.slice(ps1.indexOf("function Resumo"), ps1.indexOf("if (-not [Environment]::Is64BitOperatingSystem)"));
+  assert.match(resumo, /if \(\$E\.semGit\) \{\n      \$resto = \$resto - 1/);
+  assert.match(resumo, /rodar o instalador de novo n\\u00e3o resolve essa parte/);
+  // Só o Git faltando: o resumo para antes de mandar rodar de novo.
+  const para = resumo.indexOf("if ($resto -le 0) { return }");
+  assert.ok(para > 0 && para < resumo.indexOf("Linha $semChecar") && para < resumo.indexOf("Linha ($deNovo"));
+  // Quem tem o Git lê o resumo de sempre.
+  assert.match(resumo, /\$semChecar = 'Rode o instalador sem --checar para resolver\.'/);
+  assert.match(resumo, /\$deNovo = 'Basta rodar o instalador de novo: ele continua de onde parou\.'/);
+});
+
+test("instalador do Windows: o bloco do Git segue as regras do PowerShell 5.1 do cabeçalho", () => {
+  const codigo = blocoGit.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+  assert.doesNotMatch(codigo, /&&|\|\||\s\?\s|\bexit\b|\$PSScriptRoot/);
+  assert.doesNotMatch(codigo, /Join-Path [^(\s]\S* [^\s)]+ [^\s)|]\S*/, "Join-Path só com dois caminhos");
+  // Sem PowerShell aqui para ler o arquivo: ao menos as chaves e os parênteses têm de fechar.
+  for (const [abre, fecha] of [["{", "}"], ["(", ")"]]) {
+    assert.equal(codigo.split(abre).length, codigo.split(fecha).length, `${abre}${fecha} desbalanceado`);
+  }
+});
