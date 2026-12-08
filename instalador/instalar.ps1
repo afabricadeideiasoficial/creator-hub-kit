@@ -63,7 +63,7 @@
   if ($CHATGPT) { $APP = 'ChatGPT' }
   $CHECAR = ($args -contains '--checar') -or ($args -contains '-checar') -or ($env:KIT_CHECAR -eq '1')
   $FALHAS = New-Object System.Collections.Generic.List[string]
-  $E = @{ erro = ''; saida = ''; empresa = $false; semCodex = $false }
+  $E = @{ erro = ''; saida = ''; empresa = $false; semCodex = $false; semGit = $false }
 
   $RAIZ = Join-Path $HOME '.creator-hub'
   $BIN = Join-Path $RAIZ 'bin'
@@ -441,6 +441,45 @@
       Registra "$_"
       return $false
     }
+  }
+
+  # -------------------------------------------------------------------------
+  # Git Bash
+
+  # Sem ele o Claude usa o PowerShell no lugar do Bash, e as ferramentas .sh do kit nao rodam.
+  # Procura como o Claude: a variavel dele, as pastas padrao e o git do PATH. O bash do WSL nao conta.
+  function TemGitBash {
+    $lugares = New-Object System.Collections.Generic.List[string]
+    if ($env:CLAUDE_CODE_GIT_BASH_PATH) { $lugares.Add($env:CLAUDE_CODE_GIT_BASH_PATH) }
+    foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+      if ($base) { $lugares.Add((Join-Path (Join-Path $base 'Git') 'bin\bash.exe')) }
+    }
+    $git = Get-Command 'git.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($git) {
+      # O git do PATH fica em Git\cmd, Git\bin ou Git\mingw64\bin.
+      $pasta = Split-Path -Parent $git.Path
+      for ($i = 0; ($i -lt 3) -and $pasta; $i++) {
+        $lugares.Add((Join-Path $pasta 'bin\bash.exe'))
+        $pasta = Split-Path -Parent $pasta
+      }
+    }
+    foreach ($lugar in $lugares) {
+      if (Test-Path -LiteralPath $lugar -PathType Leaf) { return $true }
+    }
+    return $false
+  }
+
+  # So avisa: o resto da instalacao continua, e o Git quem instala e a pessoa.
+  # No modo ChatGPT a conferencia e a do InstalarChatgpt, que precisa do caminho do programa.
+  function ConferirGit {
+    if ($CHATGPT) { return }
+    if (TemGitBash) {
+      Linha 'Git: ok'
+      return
+    }
+    $E.semGit = $true
+    Linha 'Git: falta'
+    AnotarFalha 'Git: n\u00e3o achei o Git neste computador, e as ferramentas de v\u00eddeo do kit precisam dele. Instale em https://git-scm.com/downloads/win, aceitando as op\u00e7\u00f5es que ele sugere. Depois feche o app do Claude, abra de novo e pe\u00e7a para atualizar o kit.'
   }
 
   # -------------------------------------------------------------------------
@@ -849,10 +888,21 @@
     }
     Linha "$($FALHAS.Count) item(ns) com problema:"
     foreach ($f in $FALHAS) { Write-Host "  - $f" }
+    # O Git o instalador nao resolve: sem esta linha, a pessoa roda de novo e cai no mesmo aviso.
+    $resto = $FALHAS.Count
+    $semChecar = 'Rode o instalador sem --checar para resolver.'
+    $deNovo = 'Basta rodar o instalador de novo: ele continua de onde parou.'
+    if ($E.semGit) {
+      $resto = $resto - 1
+      $semChecar = 'Para os outros itens, rode o instalador sem --checar.'
+      $deNovo = 'Para os outros itens, basta rodar o instalador de novo: ele continua de onde parou.'
+      Linha 'O Git \u00e9 voc\u00ea quem instala, pelo endere\u00e7o acima: rodar o instalador de novo n\u00e3o resolve essa parte.'
+    }
+    if ($resto -le 0) { return }
     if ($CHECAR) {
-      Linha 'Rode o instalador sem --checar para resolver.'
+      Linha $semChecar
     } else {
-      Linha ('Basta rodar o instalador de novo: ele continua de onde parou. Se repetir, mostre esta mensagem ao ' + $APP + ' (detalhes em .creator-hub/instalador.log, na sua pasta de usu\u00e1rio).')
+      Linha ($deNovo + ' Se repetir, mostre esta mensagem ao ' + $APP + ' (detalhes em .creator-hub/instalador.log, na sua pasta de usu\u00e1rio).')
     }
   }
 
@@ -910,6 +960,7 @@
     }
 
     Titulo 'Programas'
+    ConferirGit
     [void](Passo "Node $NODE_VERSAO" 'ConferirNode' 'InstalarNode' 'baixando')
     [void](Passo "ffmpeg $FFMPEG_VERSAO" 'ConferirFfmpeg' 'InstalarFfmpeg' 'baixando')
     [void](Passo "ffprobe $FFMPEG_VERSAO" 'ConferirFfprobe' 'InstalarFfmpeg' 'baixando')
