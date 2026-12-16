@@ -154,6 +154,17 @@ test("regras do Estúdio: outro endereço, outro arquivo ou outra pasta continua
   }
 });
 
+// Os guias do Estúdio ficam em ~/.creator-hub/estudio, fora da pasta Edicoes, e ler fora da pasta de trabalho pede
+// permissão. A regra libera só a leitura, e só da pasta do kit ("~/" é a casa da pessoa; "**" desce as subpastas).
+// Chega só a instalação nova: o instalador não mexe em settings.json que já cita o kit. No Windows, "~/" em regra de
+// leitura não está na documentação; se não casar, a regra não faz nada e a janela aparece como antes.
+test("regras do Estúdio: a leitura da pasta do kit tem regra, e nenhuma outra pasta ganha leitura ou escrita", () => {
+  const { permissions } = JSON.parse(fs.readFileSync(path.join(RAIZ, "instalador/pasta-inicial/.claude/settings.json"), "utf8"));
+  const deArquivo = permissions.allow.filter((r) => /^(Read|Edit|Write|NotebookEdit)(\(|$)/.test(r));
+  assert.deepEqual(deArquivo, ["Read(~/.creator-hub/**)"]);
+  assert.equal(permissions.additionalDirectories, undefined);
+});
+
 test("regras: nenhuma libera comando de apagar", () => {
   for (const r of allow) assert.doesNotMatch(r, /\b(rm|rmdir|unlink|del|shred|trash)\b|--delete|--remove/, r);
 });
