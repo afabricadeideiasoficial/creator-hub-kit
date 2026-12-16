@@ -17,6 +17,9 @@ const COMANDO_MAC =
 const COMANDO_WINDOWS =
   "$env:KIT_CHATGPT='1'; irm https://raw.githubusercontent.com/afabricadeideiasoficial/creator-hub-kit/main/instalador/instalar.ps1 | iex";
 const SKILLS_DO_KIT = /\b(novo-video|cortes|plano-continuo|mascote-3d|cliente-novo|referencia|fabrica)\b/;
+// Skills que ainda não foram adaptadas nem testadas no app do ChatGPT: por enquanto só existem no Claude.
+// Não são copiadas, e a linha delas sai do menu (a tabela da skill fabrica).
+const AINDA_SO_NO_CLAUDE = ["estudio"];
 const LOGIN =
   "abrir as configurações do app do ChatGPT (Cmd + vírgula), entrar em Plugins, na aba MCPs, e clicar em Autenticar no `fabrica` (em versões mais antigas do app, o caminho é Servidores MCP)";
 
@@ -96,6 +99,8 @@ Depois, peça para a pessoa abrir uma conversa nova na pasta Edicoes.
     [/só se o Claude in Chrome estiver ligado e logado na conta dela/g, "só se você conseguir usar o navegador em que ela está logada no ElevenLabs"],
     [/Use \*\*Claude in Chrome\*\*, onde o ElevenLabs do usuário está logado\./g, "Use o navegador em que o ElevenLabs do usuário está logado, se você consegue controlá-lo. Se não, peça para a pessoa gerar e mandar o arquivo."],
     [/\n\nA extensão só enxerga navegadores logados na mesma conta do Claude desta sessão\./g, ""],
+    // o que ainda só existe no Claude sai do menu
+    [new RegExp(`^\\| \`?/(?:${AINDA_SO_NO_CLAUDE.join("|")})\\b.*\\n`, "gm"), ""],
     // pedidos: /novo-video vira $novo-video (no Codex, a barra abre os comandos do app)
     [new RegExp(`(?<=[\\s\`"(])/(?=${SKILLS_DO_KIT.source})`, "g"), "$"],
   ];
@@ -232,7 +237,7 @@ function preparar(plugin, edicoes, { bash = "" } = {}) {
   const antes = fs.existsSync(lista) ? JSON.parse(fs.readFileSync(lista, "utf8")).skills : [];
   const skills = fs
     .readdirSync(path.join(pasta, "skills"), { withFileTypes: true })
-    .filter((d) => d.isDirectory() && fs.existsSync(path.join(pasta, "skills", d.name, "SKILL.md")))
+    .filter((d) => d.isDirectory() && !AINDA_SO_NO_CLAUDE.includes(d.name) && fs.existsSync(path.join(pasta, "skills", d.name, "SKILL.md")))
     .map((d) => d.name)
     .sort();
 
@@ -269,7 +274,7 @@ function preparar(plugin, edicoes, { bash = "" } = {}) {
   return { skills: feitas, avisos };
 }
 
-module.exports = { paraChatGPT, preparar, agentsMd, configToml, regrasCodex, GUIAS, MARCA, COMANDO_MAC, COMANDO_WINDOWS };
+module.exports = { paraChatGPT, preparar, agentsMd, configToml, regrasCodex, GUIAS, MARCA, COMANDO_MAC, COMANDO_WINDOWS, AINDA_SO_NO_CLAUDE };
 
 if (require.main === module) {
   const args = process.argv.slice(2);

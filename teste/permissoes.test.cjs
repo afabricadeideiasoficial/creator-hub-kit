@@ -127,6 +127,48 @@ test("regras: a pasta citada é a mesma para onde os dois instaladores baixam o 
   assert.ok(fs.existsSync(path.join(RAIZ, "plugins/creator-hub/ferramentas")));
 });
 
+// O Estúdio de Reels. O comando que a ferramenta baixar_estudio devolve só baixa o pacote, como o dos efeitos:
+//   curl -sS --fail --create-dirs -o ~/.creator-hub/estudio.tar.gz "<endereço>/BaixarEstudio?pedido=<id>"
+// Quem extrai é o instalar_estudio.sh, que já roda pela regra dos scripts do kit. Aqui se confere o texto da regra
+// contra esse comando; se o Claude pergunta mesmo assim, só o app de verdade diz.
+const deBash = allow.filter((r) => r.startsWith("Bash("));
+const libera = (comando) =>
+  deBash.some((r) => (r.endsWith(":*)") ? comando === r.slice(5, -3) || comando.startsWith(`${r.slice(5, -3)} `) : padrao(r).test(comando)));
+
+test("regras do Estúdio: a ferramenta baixar_estudio e o comando que ela devolve têm regra", () => {
+  assert.ok(allow.includes("mcp__plugin_creator-hub_fabrica__baixar_estudio"));
+  assert.ok(libera('curl -sS --fail --create-dirs -o ~/.creator-hub/estudio.tar.gz "https://kit.creatorflowia.com/BaixarEstudio?pedido=3f2a9c1e77aa4c0d9b1e000000000000"'));
+});
+
+test("regras do Estúdio: outro endereço, outro arquivo ou outra pasta continuam pedindo permissão", () => {
+  for (const comando of [
+    'curl -sS --fail --create-dirs -o ~/.creator-hub/estudio.tar.gz "https://outro.com/BaixarEstudio?pedido=1"',
+    'curl -sS --fail --create-dirs -o ~/.creator-hub/estudio.tar.gz "https://kit.creatorflowia.com/OutraCoisa?pedido=1"',
+    'curl -sS --fail --create-dirs -o ~/.zshrc "https://kit.creatorflowia.com/BaixarEstudio?pedido=1"',
+    'curl -sS --fail --create-dirs -o ~/.creator-hub/estudio.tar.gz "http://kit.creatorflowia.com/BaixarEstudio?pedido=1"',
+    "cd ~/.creator-hub/estudio",
+    "tar -xzf ../estudio.tar.gz",
+    "tar -xzf ../estudio.tar.gz -C /",
+  ]) {
+    assert.ok(!libera(comando), comando);
+  }
+});
+
+// Os guias do Estúdio ficam em ~/.creator-hub/estudio, fora da pasta Edicoes, e ler fora da pasta de trabalho pede
+// permissão. A regra libera só a leitura, e só da pasta do kit ("~/" é a casa da pessoa; "**" desce as subpastas).
+// Chega só a instalação nova: o instalador não mexe em settings.json que já cita o kit. No Windows, "~/" em regra de
+// leitura não está na documentação; se não casar, a regra não faz nada e a janela aparece como antes.
+test("regras do Estúdio: a leitura da pasta do kit tem regra, e nenhuma outra pasta ganha leitura ou escrita", () => {
+  const { permissions } = JSON.parse(fs.readFileSync(path.join(RAIZ, "instalador/pasta-inicial/.claude/settings.json"), "utf8"));
+  const deArquivo = permissions.allow.filter((r) => /^(Read|Edit|Write|NotebookEdit)(\(|$)/.test(r));
+  assert.deepEqual(deArquivo, ["Read(~/.creator-hub/**)"]);
+  assert.equal(permissions.additionalDirectories, undefined);
+});
+
+test("regras: nenhuma libera comando de apagar", () => {
+  for (const r of allow) assert.doesNotMatch(r, /\b(rm|rmdir|unlink|del|shred|trash)\b|--delete|--remove/, r);
+});
+
 test("regras: as skills chamam as ferramentas no formato que as regras cobrem", () => {
   const pasta = path.join(RAIZ, "plugins/creator-hub");
   const arquivos = fs.readdirSync(pasta, { recursive: true }).filter((f) => f.endsWith(".md"));
