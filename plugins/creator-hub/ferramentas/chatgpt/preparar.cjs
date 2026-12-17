@@ -19,7 +19,7 @@ const COMANDO_WINDOWS =
 const SKILLS_DO_KIT = /\b(novo-video|cortes|plano-continuo|mascote-3d|cliente-novo|referencia|fabrica)\b/;
 // Skills que ainda não foram adaptadas nem testadas no app do ChatGPT: por enquanto só existem no Claude.
 // Não são copiadas, e a linha delas sai do menu (a tabela da skill fabrica).
-const AINDA_SO_NO_CLAUDE = ["estudio"];
+const AINDA_SO_NO_CLAUDE = ["estudio", "carrossel"];
 const LOGIN =
   "abrir as configurações do app do ChatGPT (Cmd + vírgula), entrar em Plugins, na aba MCPs, e clicar em Autenticar no `fabrica` (em versões mais antigas do app, o caminho é Servidores MCP)";
 
