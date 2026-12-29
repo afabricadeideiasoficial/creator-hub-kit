@@ -58,7 +58,7 @@ test("chatgpt: as 7 skills do kit vão para .agents/skills", () => {
 test("chatgpt: o Estúdio de Reels ainda não vai, nem a skill nem a linha do menu", () => {
   const { edicoes } = casaDeMentira();
   const { skills } = preparar(PLUGIN, edicoes);
-  assert.deepEqual(AINDA_SO_NO_CLAUDE, ["estudio", "carrossel"]);
+  assert.deepEqual(AINDA_SO_NO_CLAUDE, ["estudio", "carrossel", "linha-editorial"]);
   assert.ok(!skills.includes("estudio"));
   assert.ok(!fs.existsSync(path.join(edicoes, ".agents/skills/estudio")));
   assert.match(fs.readFileSync(path.join(PLUGIN, "skills/fabrica/SKILL.md"), "utf8"), /^\| `\/estudio` /m, "no Claude, o menu tem a linha");
@@ -75,6 +75,17 @@ test("chatgpt: o Carrossel Animado ainda não vai, nem a skill nem a linha do me
   assert.match(fs.readFileSync(path.join(PLUGIN, "skills/fabrica/SKILL.md"), "utf8"), /^\| `\/carrossel` /m, "no Claude, o menu tem a linha");
   for (const arq of arquivosMd(path.join(edicoes, ".agents/skills"))) {
     assert.doesNotMatch(fs.readFileSync(arq, "utf8"), /\/carrossel\b|\$carrossel\b|Carrossel Animado/, path.relative(edicoes, arq));
+  }
+});
+
+test("chatgpt: a Linha Editorial ainda não vai, nem a skill nem a linha do menu", () => {
+  const { edicoes } = casaDeMentira();
+  const { skills } = preparar(PLUGIN, edicoes);
+  assert.ok(!skills.includes("linha-editorial"));
+  assert.ok(!fs.existsSync(path.join(edicoes, ".agents/skills/linha-editorial")));
+  assert.match(fs.readFileSync(path.join(PLUGIN, "skills/fabrica/SKILL.md"), "utf8"), /^\| `\/linha-editorial` /m, "no Claude, o menu tem a linha");
+  for (const arq of arquivosMd(path.join(edicoes, ".agents/skills"))) {
+    assert.doesNotMatch(fs.readFileSync(arq, "utf8"), /\/linha-editorial\b|\$linha-editorial\b|Linha Editorial/, path.relative(edicoes, arq));
   }
 });
 
