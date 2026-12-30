@@ -19,6 +19,7 @@ Fale em português simples.
 | `/plano-continuo` ou "faz um vídeo animado" | vídeo animado sobre uma narração sua, sem filmagem |
 | `/mascote-3d` ou "cria meu mascote com essa selfie" | vídeo 3D de história "e se?" com o mascote do seu canal, criado por escolhas ou pela sua selfie (vendido à parte) |
 | `/carrossel` ou "faz um carrossel animado sobre [assunto]" | carrossel de Instagram em que cada lâmina é um vídeo curto, na sua marca, com a legenda do post (vendido à parte) |
+| `/linha-editorial` ou "monta minha linha editorial" | plano de 30 dias de posts para o Instagram, com a fala de cada Reels, o texto de cada slide e a legenda pronta, numa página e em PDF, para refazer quantas vezes quiser (vendida à parte) |
 | `/cliente-novo` ou "muda as cores da minha marca" | cria ou ajusta a marca |
 | "quais estilos eu tenho?" | a lista dos estilos prontos, dos que estão a caminho e dos seus |
 | `/referencia` ou "quero editar nesse estilo" (com um vídeo ou um link) | copia o jeito de editar de um vídeo que você gosta e cria um estilo seu, para usar no `/novo-video` |
